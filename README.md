@@ -102,3 +102,39 @@ can run without modifying the upstream sample.
 | ![TypeScript CLI returns DEMO-01](screenshots/typescript-cited-answer.webp) | ![TypeScript CLI abstains on an unsupported question](screenshots/insufficient-evidence.webp) |
 
 [See the MCP tool and Windows test screenshots](screenshots/README.md).
+
+## Evaluation and output validation
+
+Start the local FastAPI server as described above with the model provider unset.
+Run Promptfoo and DeepEval in a separate terminal from the repository root.
+
+| Evaluation | Observed result |
+| --- | --- |
+| Promptfoo | 2 of 2 API regression checks passed for a correct source ID and abstention on missing evidence. |
+| DeepEval with Llama 3.2 3B on Ollama | Grounded answer 1.0, unsupported negative control 0.0, threshold 0.8. |
+| FastAPI output guardrail | Three mocked responses verified that the API serves the matching excerpt and withholds modified or unrelated responses. |
+
+```powershell
+npx.cmd --yes promptfoo@latest eval -c .\promptfooconfig.yaml --no-cache -o .\promptfoo-results.json
+python -m pip install deepeval
+ollama pull llama3.2:3b
+deepeval set-ollama --model=llama3.2:3b
+$env:LOCAL_MODEL_NAME = 'llama3.2:3b'
+$env:OLLAMA_MODEL_NAME = 'llama3.2:3b'
+$env:LOCAL_MODEL_BASE_URL = 'http://127.0.0.1:11434'
+$env:OLLAMA_HOST = 'http://127.0.0.1:11434'
+$env:LOCAL_MODEL_API_KEY = 'ollama'
+python eval_faithfulness.py
+python -m unittest -v test_prompt_guardrail
+```
+
+The API guardrail test runs in process without a live model or Uvicorn.
+DeepEval scores may vary by judge and runtime. Keep the negative control
+to catch unreliable scoring. The table reports observed demo results.
+
+### Evaluation screenshots
+
+- [Swagger response with source DEMO-01](screenshots/swagger-cited-answer.webp)
+- [Swagger response when no policy matches](screenshots/swagger-insufficient-evidence.webp)
+- [DeepEval negative control and pass result](screenshots/deepeval-negative-control.webp)
+- [Mocked output guardrail test result](screenshots/output-guardrail-test.webp)

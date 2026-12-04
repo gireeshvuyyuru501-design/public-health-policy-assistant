@@ -1,0 +1,30 @@
+description: Public Health Policy Assistant regression tests
+prompts:
+  - "{{question}}"
+providers:
+  - id: http
+    config:
+      url: http://127.0.0.1:8000/ask
+      method: POST
+      headers:
+        Content-Type: application/json
+      body:
+        question: "{{prompt}}"
+      transformResponse: "json"
+tests:
+  - description: Supported question returns DEMO-01
+    vars:
+      question: Who approves clinic supply requests?
+    assert:
+      - type: javascript
+        value: |
+          const r = typeof output === 'string' ? JSON.parse(output) : output;
+          return r.status === 'answered' && r.source_id === 'DEMO-01';
+  - description: Unsupported question returns no source
+    vars:
+      question: What is the travel reimbursement rate?
+    assert:
+      - type: javascript
+        value: |
+          const r = typeof output === 'string' ? JSON.parse(output) : output;
+          return r.status === 'insufficient_evidence' && r.source_id === null;
